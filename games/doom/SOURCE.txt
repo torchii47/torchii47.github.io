@@ -1,0 +1,18 @@
+doom.wasm (stored base64-encoded in doom.wasm.js)
+=========
+From doom.wasm v0.1.0 by Jacob Enget, licensed under the GNU GPL version 2
+(DOOM-WASM-LICENSE.txt). Built from id Software's DOOM source via doomgeneric.
+
+Source code: https://github.com/jacobenget/doom.wasm/tree/v0.1.0
+Original release file: https://github.com/jacobenget/doom.wasm/releases/tag/v0.1.0
+
+Change made for this site: the released module embeds id Software's shareware
+DOOM1.WAD in its data section. Those 4,196,020 bytes were removed (the data
+segment was split around them) so that no id Software game data is distributed.
+The page supplies Freedoom instead through the module's loading.readWads import.
+No code was changed.
+
+freedoom1.wad.gz (stored base64-encoded in freedoom1.wad.gz.js)
+================
+Freedoom: Phase 1, version 0.13.0, gzipped. https://freedoom.github.io/
+Licence: FREEDOOM-COPYING.txt. Credits: FREEDOOM-CREDITS.txt.

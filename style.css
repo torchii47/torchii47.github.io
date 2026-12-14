@@ -1,0 +1,170 @@
+/* A 4:3 CRT monitor, as big as the window allows. Text inside is sized in container units (cqh/cqw) so it scales with the screen.
+    The screen's contents are curved by the SVG filter #curve (see index.html);
+   the glass effects (.fx) sit on top. Phosphor colours: green (default), amber, white (Colour button). */
+:root{
+  --ph:#4dff88; --ph-dim:#1c8f48; --ph-bg:#03140a;           /* phosphor, dimmed phosphor, lit background */
+  --mono:"Cascadia Mono","Cascadia Code",Consolas,"Lucida Console","Courier New",monospace;
+}
+body.amber{--ph:#ffb347;--ph-dim:#9a5f14;--ph-bg:#170c02}
+body.white{--ph:#e8f1ff;--ph-dim:#7f8a99;--ph-bg:#0b0d12}
+
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(ellipse at 50% 30%,#1d1d20,#08080a 75%);overflow:hidden;font-family:var(--mono);display:grid;place-items:center}
+.defs{position:absolute;width:0;height:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* ---------- the monitor's case ---------- */
+/* --w: the screen's width. It's as wide as fits both across and down the window, and the height is always 3/4 of it. */
+.monitor{--case:clamp(10px,2.4vmin,30px);--w:min(calc(100vw - 2 * var(--case) - 16px),calc((100dvh - 2 * var(--case) - 74px) * 4 / 3));
+  display:flex;flex-direction:column;padding:var(--case) var(--case) 0;border-radius:clamp(12px,2vmin,24px);
+  background:radial-gradient(120% 90% at 50% 0%,#2e2e31,#18181a 70%);box-shadow:0 20px 60px rgba(0,0,0,.6),inset 0 1px 0 #3c3c40}
+.screen{position:relative;width:var(--w);height:calc(var(--w) * 3 / 4);container-type:size;border-radius:clamp(14px,2.4vw,34px)/clamp(14px,3vw,40px);overflow:hidden;background:#000;
+  box-shadow:0 0 0 2px #050505,0 0 0 clamp(6px,1vw,12px) #1f1f22,0 0 0 calc(clamp(6px,1vw,12px) + 1px) #3a3a3e,inset 0 0 30px #000}
+.controls{flex:none;width:var(--w);display:flex;align-items:center;justify-content:space-between;gap:16px;padding:clamp(12px,1.6vw,18px) clamp(6px,1.5vw,20px);
+  color:#8d8d93;font:600 11px/1 system-ui,sans-serif;letter-spacing:.18em}
+.badge{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.buttons{display:flex;align-items:center;gap:12px}
+.controls button{font:600 10px/1 system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#b9b9c0;cursor:pointer;
+  background:linear-gradient(#2c2c30,#1b1b1e);border:1px solid #050505;border-radius:4px;padding:8px 12px;box-shadow:inset 0 1px 0 #48484e,0 2px 0 #050505}
+.controls button:active{transform:translateY(1px);box-shadow:inset 0 1px 0 #48484e,0 1px 0 #050505}
+.power{width:22px;height:22px;border-radius:50%;background:#1b1b1e;border:1px solid #050505;display:grid;place-items:center;box-shadow:inset 0 1px 0 #48484e}
+.led{width:7px;height:7px;border-radius:50%;background:#3aff6e;box-shadow:0 0 6px #3aff6e}
+:focus-visible{outline:2px solid var(--ph);outline-offset:3px}
+
+/* ---------- the picture ---------- */
+.content{position:absolute;inset:0;filter:url(#curve);overflow:hidden;display:flex;flex-direction:column;
+  padding:6cqh 6cqw 0;color:var(--ph);
+  background:
+    repeating-linear-gradient(180deg,rgba(0,0,0,.32) 0 1px,transparent 1px 3px),
+    radial-gradient(ellipse at 50% 45%,color-mix(in srgb,var(--ph-bg) 88%,var(--ph)),var(--ph-bg) 75%);
+  text-shadow:0 0 2px var(--ph),0 0 10px color-mix(in srgb,var(--ph) 55%,transparent),-1px 0 0 rgba(255,40,90,.28),1px 0 0 rgba(40,140,255,.28)}
+.content ::selection{background:var(--ph);color:var(--ph-bg)}
+
+.boot{margin:0;font:inherit;font-size:max(11px,3.1cqh);line-height:1.45;white-space:pre-wrap}
+.desktop{flex:1;min-height:0;display:none;flex-direction:column;overflow-y:auto;scrollbar-width:none;padding-bottom:2cqh}
+.desktop.cleared > :not(.out):not(.prompt){display:none}
+.desktop::-webkit-scrollbar{display:none}
+body.ready .desktop{display:flex}
+body.ready .boot{display:none}
+
+.banner{margin:0 0 4cqh;font-family:var(--mono);line-height:1;letter-spacing:0;white-space:pre}
+.banner.wide{font-size:1.68cqw}
+.banner.narrow{display:none;font-size:2.85cqw}
+@container (max-width:620px){ .banner.wide{display:none} .banner.narrow{display:block} }
+body.ready .banner{animation:reveal .55s steps(8) both}
+@keyframes reveal{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+
+.line{margin:0 0 .5em;font-size:max(13px,3.4cqh)}
+.menu{list-style:none;margin:.2em 0 1em;padding:0;font-size:max(15px,4.6cqh);line-height:1.45}
+.menu a{display:inline-block;color:var(--ph);text-decoration:none;padding:0 .4em 0 .2em}
+.menu .key{color:var(--ph-dim)}
+.menu a:hover,.menu a:focus-visible{background:var(--ph);color:var(--ph-bg);outline:none;text-shadow:none}
+.menu a:hover .key,.menu a:focus-visible .key{color:var(--ph-bg)}
+body.ready .menu li,body.ready .desktop > .line{animation:type .01s both}
+body.ready .desktop > .line:first-of-type{animation-delay:.45s}
+body.ready .menu li:nth-child(1){animation-delay:.6s} body.ready .menu li:nth-child(2){animation-delay:.72s} body.ready .menu li:nth-child(3){animation-delay:.84s}
+body.ready .prompt{animation-delay:.98s}
+@keyframes type{from{visibility:hidden}to{visibility:visible}}
+.cursor{animation:blink 1.06s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+
+.status{flex:none;display:flex;justify-content:space-between;margin:0 -6cqw;padding:.35em 6cqw 4.5cqh;
+  font-size:max(10px,2.5cqh);color:var(--ph-dim);border-top:2px solid color-mix(in srgb,var(--ph) 30%,transparent)}
+
+/* ---------- the command line ---------- */
+.out{font-size:max(12px,2.8cqh);line-height:1.35;white-space:pre-wrap;word-break:break-word}
+.out pre{margin:0 0 .6em;font:inherit;white-space:pre-wrap}
+.out .echo{color:var(--ph-dim)}
+.out .game{line-height:1.1;white-space:pre;font-size:.9em}
+.out a{color:var(--ph)}
+.prompt{position:relative;display:block;flex:none;cursor:text;white-space:pre-wrap;word-break:break-all}
+.cmd{position:absolute;inset:0;width:100%;opacity:0;border:0;padding:0;font:inherit;color:transparent;background:transparent;caret-color:transparent}
+.prompt .cursor{opacity:.35}
+.prompt:focus-within .cursor{opacity:1}
+
+/* rainbow.exe: a moving rainbow coloured onto everything bright */
+.fx.rainbow{display:none;mix-blend-mode:color;background:linear-gradient(100deg,#ff3b3b,#ffa93b,#fff23b,#3bff6e,#3bd4ff,#5b6bff,#d03bff,#ff3b3b) 0 0/200% 100%;animation:rainbow 4s linear infinite}
+body.rainbow .fx.rainbow{display:block}
+@keyframes rainbow{to{background-position:200% 0}}
+/* matrix.exe */
+.fx.matrix{display:none;width:100%;height:100%}
+body.matrix .fx.matrix{display:block}
+/* flip.exe */
+.content.flipped{transform:rotate(180deg)}
+
+/* shutdown */
+.screen.off .content{animation:switchoff .5s ease-in forwards}
+@keyframes switchoff{
+  0%{transform:scale(1,1);filter:url(#curve) brightness(1)}
+  40%{transform:scale(1,.004);filter:url(#curve) brightness(5)}
+  75%{transform:scale(.004,.004);filter:url(#curve) brightness(8);opacity:1}
+  100%{transform:scale(0,0);opacity:0}}
+.screen.off .fx:not(.vignette):not(.glass){display:none}
+.screen.off::before{content:"Press any key to switch on";position:absolute;left:0;right:0;bottom:18%;text-align:center;z-index:2;
+  font:12px system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#55555c;animation:type .01s .9s both}
+body.off .led{background:#2a2a2e;box-shadow:none}
+
+/* ---------- the glass ---------- */
+.fx{position:absolute;inset:0;pointer-events:none}
+.roll{background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--ph) 7%,transparent) 50%,transparent);height:22%;animation:roll 7s linear infinite}
+@keyframes roll{from{transform:translateY(-110%)}to{transform:translateY(560%)}}
+.noise{opacity:.07;mix-blend-mode:screen;animation:noise .5s steps(5) infinite;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+@keyframes noise{0%{background-position:0 0}20%{background-position:-60px 30px}40%{background-position:40px -70px}60%{background-position:-90px -20px}80%{background-position:70px 80px}}
+.flicker{background:rgba(255,255,255,.018);animation:flicker 3.3s steps(1) infinite}
+@keyframes flicker{0%{opacity:.6}7%{opacity:1}9%{opacity:.4}31%{opacity:.9}47%{opacity:.5}62%{opacity:1}80%{opacity:.7}93%{opacity:.3}}
+.mask{opacity:.16;mix-blend-mode:multiply;background:repeating-linear-gradient(90deg,#ff4d4d 0 1px,#4dff4d 1px 2px,#4d6bff 2px 3px)}
+.vignette{background:radial-gradient(ellipse 75% 70% at 50% 50%,transparent 55%,rgba(0,0,0,.55) 100%);
+  box-shadow:inset 0 0 8cqh rgba(0,0,0,.85),inset 0 0 8px rgba(0,0,0,.9)}
+.glass{background:radial-gradient(ellipse 60% 35% at 30% 12%,rgba(255,255,255,.07),transparent 70%),linear-gradient(160deg,rgba(255,255,255,.04),transparent 40%)}
+
+/* ---------- switching on ---------- */
+.screen.on .content{animation:switchon .5s cubic-bezier(.2,.8,.3,1) both}
+@keyframes switchon{
+  0%{transform:scale(1,.004);filter:url(#curve) brightness(6)}
+  45%{transform:scale(1,.004);filter:url(#curve) brightness(4)}
+  70%{transform:scale(1,1.04);filter:url(#curve) brightness(1.8)}
+  100%{transform:scale(1,1);filter:url(#curve) brightness(1)}}
+
+/* ---------- glitches and degaussing (crt.js adds the classes) ---------- */
+.content.glitch{animation:glitch .32s steps(1) both}
+@keyframes glitch{
+  0%{transform:translate(0,0);clip-path:inset(0)}
+  12%{transform:translate(-14px,0) skewX(-6deg);clip-path:inset(12% 0 58% 0)}
+  24%{transform:translate(10px,2px);clip-path:inset(0)}
+  36%{transform:translate(0,-3px);clip-path:inset(64% 0 8% 0);filter:url(#curve) hue-rotate(60deg)}
+  48%{transform:translate(18px,0) skewX(4deg);clip-path:inset(0)}
+  60%{transform:translate(-6px,0);clip-path:inset(30% 0 40% 0)}
+  72%{transform:translate(0,4px);clip-path:inset(0)}
+  100%{transform:none;clip-path:inset(0)}}
+.screen.tear::after{content:"";position:absolute;left:0;right:0;top:var(--tear,40%);height:2.5%;pointer-events:none;
+  background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--ph) 30%,transparent) 20%,rgba(255,255,255,.12) 50%,transparent 85%);
+  mix-blend-mode:screen;animation:tear .32s steps(3) both}
+@keyframes tear{from{transform:translateX(-30%)}to{transform:translateX(30%)}}
+
+.content.degauss{animation:degauss 1.3s ease-out both}
+@keyframes degauss{
+  0%{transform:none;filter:url(#curve)}
+  8%{transform:scale(1.03) rotate(.6deg) skewX(3deg);filter:url(#curve) hue-rotate(120deg) saturate(3)}
+  20%{transform:scale(.98) rotate(-.5deg) skewX(-2deg);filter:url(#curve) hue-rotate(260deg) saturate(3)}
+  35%{transform:scale(1.015) rotate(.3deg) skewX(1deg);filter:url(#curve) hue-rotate(40deg) saturate(2)}
+  55%{transform:scale(.995) rotate(-.15deg);filter:url(#curve) hue-rotate(200deg) saturate(1.5)}
+  75%{transform:scale(1.004);filter:url(#curve) hue-rotate(320deg)}
+  100%{transform:none;filter:url(#curve)}}
+
+/* ---------- phones ---------- */
+@media (max-width:560px){
+  .badge{font-size:9px}
+  .controls button{padding:7px 9px}
+}
+
+/* ---------- less movement if asked ---------- */
+@media (prefers-reduced-motion:reduce){
+  .roll,.noise,.flicker,.fx.rainbow{animation:none}
+  .screen.on .content,body.ready .banner,body.ready .menu li,body.ready .desktop > .line{animation:none}
+}
+
+/* doom.exe: the game's 320x200 picture fills the 4:3 tube, under the scan lines and glass */
+.screen canvas.doom{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;background:#000}
+body.doom .content{visibility:hidden}
